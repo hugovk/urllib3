@@ -101,7 +101,7 @@ def tests_impl(
         "--cov-report=",
         "-v",
         "-ra",
-        *(("-n", "auto", "--dist=worksteal") if parallel else ()),
+        *(("--numprocesses=auto", "--dist=worksteal") if parallel else ()),
         *(("--integration",) if integration else ()),
         "--tb=native",
         "--durations=10",
