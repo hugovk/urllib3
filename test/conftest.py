@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import socket
 import ssl
 import sys
@@ -305,8 +306,8 @@ def without_ssl() -> typing.Generator[None]:
             module_stash.pop()
 
 
-@pytest.fixture(scope="session")
-def supported_tls_versions() -> typing.AbstractSet[str | None]:
+@functools.cache
+def _supported_tls_versions(is_pyopenssl: bool) -> typing.AbstractSet[str | None]:
     # We have to create an actual TLS connection
     # to test if the TLS version is not disabled by
     # OpenSSL config. Ubuntu 20.04 specifically
@@ -341,6 +342,14 @@ def supported_tls_versions() -> typing.AbstractSet[str | None]:
         _sock.close()
     _server.teardown_class()
     return tls_versions
+
+
+@pytest.fixture
+def supported_tls_versions() -> typing.AbstractSet[str | None]:
+    # The result depends on whether pyOpenSSL is injected into urllib3, so
+    # cache it per TLS backend instead of once per session. Otherwise it
+    # would depend on which test happens to request it first.
+    return _supported_tls_versions(ssl_.IS_PYOPENSSL)
 
 
 @pytest.fixture(scope="function")
