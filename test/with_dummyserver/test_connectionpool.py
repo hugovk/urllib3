@@ -379,9 +379,13 @@ class TestConnectionPool(DualHypercornDummyServerTestCase):
             # Get the HTTPConnection instance
             conn = pool._new_conn()
             try:
-                # Update the default socket options
+                # Update the default socket options, without mutating the
+                # shared HTTPConnection.default_socket_options list in place.
                 assert conn.socket_options is not None
-                conn.socket_options += [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+                conn.socket_options = [
+                    *conn.socket_options,
+                    (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1),
+                ]
                 s = conn._new_conn()  # type: ignore[attr-defined]
                 nagle_disabled = (
                     s.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY) > 0
